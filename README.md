@@ -1,133 +1,42 @@
-# 自动解压机器人
+# EasyUnzip
 
-> Windows 平台下的智能压缩文件解压工具
+**Windows 批量解压工具** · Preview ZIP and RAR archives before extracting them into separate folders.
 
-## 📁 项目结构
+[下载 EasyUnzip.exe](https://github.com/apple-666/win_unrar_robot/releases/latest/download/EasyUnzip.exe)　·　[版本说明 / Releases](https://github.com/apple-666/win_unrar_robot/releases)　·　[English](#english)
 
-```
-win_rar_autor_by_cursor/
-├── scripts/
-│   └── auto_unzip_robot.bat    # 主脚本（自动解压机器人）
-├── peng_src/                   # 源文件备份
-├── out/                        # 输出目录
-└── README.md                   # 项目说明
-```
+![EasyUnzip 预览窗口，四个压缩包中有一个已存在，将被跳过](docs/preview.png)
 
-## 🚀 快速开始
+## 三步解压
 
-### 1. 配置参数（重要）
-编辑 `scripts/auto_unzip_robot.bat`，在文件开头的【用户配置区域】修改以下参数：
+1. 拖入一个文件夹，或点击 **选择文件夹**。只扫描当前层，保留原压缩包。
+2. 核对队列中的文件大小和目标文件夹。默认输出到来源下的 `Extracted`，可以更改。
+3. 点击 **开始解压**。已有目标直接跳过，失败记录在输出目录的 `Errors-*.log`。输出目录不可写时会弹窗提示。
 
-```batch
-REM 【必需】压缩文件源路径（要解压的压缩文件所在目录）
-set "SOURCE_PATH=E:\game\SLG\ 0101\2"
+| 输入 | 处理结果 |
+| --- | --- |
+| `Photo.zip` | 解压到 `Extracted/Photo/` |
+| `Trip.part01.rar`、`Trip.part02.rar` | 以第一卷为入口，只排队一次，所有分卷须在同一目录 |
+| `Design.zip`，目标已存在 | 跳过，保留原内容 |
 
-REM 【必需】WinRAR程序路径（WinRAR.exe的完整路径）
-set "WINRAR_PATH=D:\apple\software\WinRAR.exe"
+**运行环境**　64 位 Windows 10/11，.NET Framework 4.8。ZIP 由系统组件处理。RAR 需要另行安装已更新的 WinRAR，程序从系统注册表定位同目录的 Rar.exe，发布包不包含 WinRAR。
 
-REM 【必需】游戏目录目标路径（识别出的游戏目录将复制到此路径）
-set "DEST_PATH=E:\game\SLG\ 0101\cursor_do_2"
+**使用边界**　仅处理可信来源的压缩包，提前确认剩余空间。暂不支持加密包、分卷 ZIP 或递归扫描。单个 RAR 任务上限 10 分钟。此版本未进行代码签名。旧 BAT 脚本与桌面版相互独立，行为不同，桌面版不会调用它们。
 
-REM 【可选】解压密码列表（按顺序尝试，空密码表示无密码）
-set "PASSWORD1="
-set "PASSWORD2=cracg.xyz"
-set "PASSWORD3=cracg.com"
-```
+## English
 
-### 2. 执行脚本
-```batch
-cd scripts
-auto_unzip_robot.bat
+Download the portable executable above. Drop one folder, review the queue, choose a destination and click **Extract**. EasyUnzip scans the top level only. It stages each extraction in a temporary folder and skips existing destinations. Original archives stay in place. Look for `Errors-*.log` in the output directory if an item fails.
+
+Requires Windows 10/11 x64 with .NET Framework 4.8. ZIP works out of the box. For RAR, install an up-to-date copy of WinRAR with Rar.exe. Keep multipart sets together. Encrypted archives and split ZIP files are unsupported. Use trusted archives only and check available disk space. The portable executable is unsigned.
+
+## 从源码构建 / Build and test
+
+在仓库根目录打开 PowerShell，使用 .NET Framework 自带的 C# 编译器。无需额外的 NuGet 包。
+
+```powershell
+.\build.ps1 -Test
+.\out\EasyUnzip.exe
 ```
 
-## 🎯 执行流程
+[核心逻辑](src/Batch.cs) · [Windows 界面](src/Window.cs) · [测试用例](tests/Tests.cs)
 
-### 第一阶段：解压所有压缩文件
-
-**Step1: 解压RAR文件**
-- 扫描所有 `.rar` 文件
-- 跳过 `.part2.rar` 等分卷文件
-- 尝试多个密码解压（空密码 → cracg.xyz → cracg.com）
-
-**Step2: JPG转ZIP并解压**
-- 搜索所有 `.jpg` 文件
-- 重命名为 `.zip` 并解压
-
-**Step3: 解压所有ZIP文件**
-- 递归搜索所有 `.zip` 文件
-- 尝试多个密码解压
-
-### 第二阶段：识别并复制游戏目录
-
-**Step4: 识别游戏目录**
-- 扫描目录结构
-- 识别条件：当前目录有 `.exe` 文件且无 `.rar`/`.7z` 压缩文件
-- 忽略 `.zip` 文件（可能是图片转换失败的残留）
-
-**Step5: 复制游戏目录**
-- 将识别出的游戏目录复制到 `DEST_PATH`
-- 跳过已存在的目录
-
-## ⚙️ 配置说明
-
-### 必需配置（在脚本开头修改）
-- **SOURCE_PATH**：压缩文件源路径（要解压的压缩文件所在目录）
-- **WINRAR_PATH**：WinRAR程序完整路径（如：`D:\apple\software\WinRAR.exe`）
-- **DEST_PATH**：游戏目录目标路径（识别出的游戏目录将复制到此路径）
-
-### 密码配置
-脚本会按顺序尝试以下密码：
-1. 空密码（无密码）
-2. `cracg.xyz`
-3. `cracg.com`
-
-### 处理规则
-- ✅ 只解压 `.part1.rar`，跳过其他分卷
-- ✅ 自动处理嵌套压缩文件
-- ✅ 支持多密码自动尝试
-- ✅ 不删除源文件（安全模式）
-
-## 📋 使用示例
-
-### 示例1：单个游戏目录
-```
-源路径: E:\game\SLG\ 0101\2\荒诞\pc\pc
-→ 解压 pc.rar
-→ 识别游戏目录
-→ 复制到目标路径
-```
-
-### 示例2：多个游戏目录
-```
-源路径: E:\game\SLG\ 0101\2
-→ 解压所有压缩文件
-→ 识别多个游戏目录
-→ 批量复制到目标路径
-```
-
-## 🔧 故障排除
-
-### 常见问题
-
-1. **脚本闪退**
-   - 检查路径配置是否正确
-   - 确保 WinRAR 路径存在
-
-2. **解压失败**
-   - 检查压缩文件是否损坏
-   - 确认密码是否正确
-
-3. **未识别游戏目录**
-   - 确认目录中有 `.exe` 文件
-   - 检查是否有未解压的 `.rar` 文件
-
-4. **CMD乱码**
-   - 脚本已设置 `chcp 936`（GBK编码）
-   - 如仍有问题，检查系统区域设置
-
-## 📝 注意事项
-
-- 脚本执行完成后不会自动退出（按任意键退出）
-- 源文件不会被删除，可安全重复执行
-- 目标路径已存在的目录会被跳过
-- 支持中文路径和文件名
+For the optional multipart test, set `EASY_RAR_TEST` to a directory containing one multipart RAR set and its original `sample.bin`. Set `EASY_SCREENSHOT` to an output PNG path to capture the sample preview and run the GUI batch check.
